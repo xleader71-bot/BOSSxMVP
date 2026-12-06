@@ -2,7 +2,7 @@ name: Build BOSSxMVP IPA
 on: [push]
 jobs:
   build:
-    runs-on: macos-13-large
+    runs-on: macos-instant
     steps:
       - uses: actions/checkout@v3
 
