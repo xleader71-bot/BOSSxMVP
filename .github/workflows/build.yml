@@ -1,0 +1,36 @@
+name: Build BOSSxMVP IPA
+on: [push]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Unzip source
+        run: unzip BOSSxMVP_source.zip -d src
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Build IPA
+        run: |
+          cd src/BOSSxMVP
+          xcodebuild \
+            -project BOSSxMVP.xcodeproj \
+            -scheme BOSSxMVP \
+            -sdk iphoneos \
+            -configuration Release \
+            -archivePath $RUNNER_TEMP/BOSSxMVP.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+          mkdir -p $RUNNER_TEMP/Payload
+          cp -r $RUNNER_TEMP/BOSSxMVP.xcarchive/Products/Applications/*.app $RUNNER_TEMP/Payload/
+          cd $RUNNER_TEMP && zip -r BOSSxMVP.ipa Payload/
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v3
+        with:
+          name: BOSSxMVP-IPA
+          path: ${{ runner.temp }}/BOSSxMVP.ipa
