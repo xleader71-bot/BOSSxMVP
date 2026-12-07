@@ -1,1 +1,182 @@
+workflows:
+  ios-release-ipa:
+    name: BOSSxMVP iOS Release IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      cocoapods: default
+      vars:
+        ARCHIVE_ZIP_NAME: "BOSSxMVP_source.zip"
+        APP_SCHEME: "BOSSxMVP"
+        BUILD_CONFIGURATION: "Release"
+        SWIFT_VERSION_OVERRIDE: "5"
+    scripts:
+      - name: Unpack archive and locate BOSSxMVP.xcodeproj
+        script: |
+          set -e
+          trap 'echo "ERROR [Unpack/Project Discovery] at line $LINENO: $BASH_COMMAND"; exit 1' ERR
 
+          ZIP_PATH=$(find . -name "$ARCHIVE_ZIP_NAME" -maxdepth 4 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_PATH" ]; then
+            echo "Found archive: $ZIP_PATH"
+            rm -rf codemagic_src
+            mkdir -p codemagic_src
+            unzip -o "$ZIP_PATH" -d codemagic_src
+            SEARCH_ROOT="codemagic_src"
+          else
+            echo "Archive $ARCHIVE_ZIP_NAME not found; using repository root as source directory."
+            SEARCH_ROOT="."
+          fi
+
+          XCODEPROJ=$(find "$SEARCH_ROOT" -name "BOSSxMVP.xcodeproj" -maxdepth 5 2>/dev/null | head -n 1 || true)
+          if [ -z "$XCODEPROJ" ]; then
+            XCODEPROJ=$(find "$SEARCH_ROOT" -name "*.xcodeproj" -maxdepth 5 2>/dev/null | head -n 1 || true)
+          fi
+
+          if [ -z "$XCODEPROJ" ]; then
+            echo "ERROR: No .xcodeproj found under $SEARCH_ROOT."
+            exit 1
+          fi
+
+          export XCODEPROJ
+          PROJ_DIR=$(dirname "$XCODEPROJ")
+          echo "Using project: $XCODEPROJ"
+          echo "Project directory: $PROJ_DIR"
+          xcodebuild -list -project "$XCODEPROJ" || true
+
+      - name: Install dependencies when required
+        script: |
+          set -e
+          trap 'echo "ERROR [Dependencies] at line $LINENO: $BASH_COMMAND"; exit 1' ERR
+
+          XCODEPROJ="${XCODEPROJ:-$(find . -name "BOSSxMVP.xcodeproj" -maxdepth 6 2>/dev/null | head -n 1 || true)}"
+          PROJ_DIR=$(dirname "$XCODEPROJ")
+
+          if [ -f "$PROJ_DIR/Podfile" ]; then
+            echo "Podfile detected in $PROJ_DIR — running pod install..."
+            (cd "$PROJ_DIR" && pod install --repo-update)
+          elif [ -f "Podfile" ]; then
+            echo "Podfile detected in repo root — running pod install..."
+            pod install --repo-update
+          else
+            echo "No Podfile found; skipping CocoaPods installation."
+          fi
+
+          if [ -f "$PROJ_DIR/Package.swift" ]; then
+            echo "Swift Package manifest detected — resolving SwiftPM packages..."
+            xcodebuild -resolvePackageDependencies -project "$XCODEPROJ" -scmProvider system || true
+          fi
+
+      - name: Configure code signing state
+        script: |
+          set -e
+          trap 'echo "ERROR [Code Signing] at line $LINENO: $BASH_COMMAND"; exit 1' ERR
+
+          if command -v xcode-project >/dev/null 2>&1; then
+            xcode-project initialize || true
+          fi
+
+          if [ -n "${CM_CERTIFICATE:-}" ] || [ -n "${APP_STORE_CONNECT_ISSUER_ID:-}" ] || security find-identity -v -p codesigning 2>/dev/null | grep -q "iPhone"; then
+            export CAN_SIGN_IPA="true"
+            echo "Code signing identities or Codemagic signing variables detected; IPA export will be attempted if build succeeds."
+          else
+            export CAN_SIGN_IPA="false"
+            echo "No active iOS code signing identity detected; building unsigned/compile-check only (IPA export skipped)."
+          fi
+
+      - name: Build project in Release with Swift 5 compatibility
+        script: |
+          set -o pipefail
+          trap 'echo "ERROR [xcodebuild] at line $LINENO: $BASH_COMMAND"' ERR
+
+          XCODEPROJ="${XCODEPROJ:-$(find . -name "BOSSxMVP.xcodeproj" -maxdepth 6 2>/dev/null | head -n 1 || true)}"
+          test -n "$XCODEPROJ"
+
+          SCHEME=$(xcodebuild -list -json -project "$XCODEPROJ" 2>/dev/null | python3 -c 'import sys, json; d=json.load(sys.stdin); s=(d.get("project",{}).get("schemes") or []); print("BOSSxMVP" if "BOSSxMVP" in s else (s[0] if s else "BOSSxMVP"))')
+          echo "Target project: $XCODEPROJ"
+          echo "Target scheme:  $SCHEME"
+          echo "Configuration:  $BUILD_CONFIGURATION"
+          echo "Swift version:  $SWIFT_VERSION_OVERRIDE"
+
+          mkdir -p build_logs build_output
+          LOG_FILE="build_logs/xcodebuild_release.log"
+
+          if [ "${CAN_SIGN_IPA:-false}" = "true" ]; then
+            xcodebuild archive \
+              -project "$XCODEPROJ" \
+              -scheme "$SCHEME" \
+              -configuration "$BUILD_CONFIGURATION" \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              -archivePath "build_output/${APP_SCHEME}.xcarchive" \
+              -derivedDataPath "build_output/DerivedData" \
+              SWIFT_VERSION="$SWIFT_VERSION_OVERRIDE" \
+              2>&1 | tee "$LOG_FILE"
+            BUILD_STATUS=$?
+          else
+            xcodebuild build \
+              -project "$XCODEPROJ" \
+              -scheme "$SCHEME" \
+              -configuration "$BUILD_CONFIGURATION" \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              -derivedDataPath "build_output/DerivedData" \
+              SWIFT_VERSION="$SWIFT_VERSION_OVERRIDE" \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              2>&1 | tee "$LOG_FILE"
+            BUILD_STATUS=$?
+          fi
+
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "============================================================"
+            echo "BUILD FAILED (exit code: $BUILD_STATUS). Error summary:"
+            echo "============================================================"
+            grep -E "error:|Build input file cannot be found|Command PhaseScriptExecution failed|The following build commands failed" "$LOG_FILE" || true
+            echo "============================================================"
+            echo "Full log saved to: $LOG_FILE"
+            exit "$BUILD_STATUS"
+          fi
+
+          echo "xcodebuild succeeded cleanly."
+
+      - name: Export IPA when signing permits
+        script: |
+          set -e
+          trap 'echo "ERROR [IPA Export] at line $LINENO: $BASH_COMMAND"; exit 1' ERR
+
+          mkdir -p build_output/ipa
+          XCARCHIVE="build_output/${APP_SCHEME}.xcarchive"
+
+          if [ "${CAN_SIGN_IPA:-false}" != "true" ]; then
+            echo "IPA export skipped: signing is not configured in this build environment."
+            exit 0
+          fi
+
+          if [ ! -d "$XCARCHIVE" ]; then
+            echo "ERROR: Expected archive at $XCARCHIVE was not created."
+            exit 1
+          fi
+
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>method</key>\n  <string>development</string>\n  <key>signingStyle</key>\n  <string>automatic</string>\n  <key>compileBitcode</key>\n  <false/>\n</dict>\n</plist>\n' > build_output/ExportOptions.plist
+
+          xcodebuild -exportArchive \
+            -archivePath "$XCARCHIVE" \
+            -exportPath "build_output/ipa" \
+            -exportOptionsPlist "build_output/ExportOptions.plist" \
+            2>&1 | tee -a build_logs/xcodebuild_release.log
+
+          ls -lh build_output/ipa
+    artifacts:
+      - build_logs/*.log
+      - build_output/ipa/*.ipa
+      - build_output/*.xcarchive
+    publishing:
+      email:
+        recipients:
+          - team@example.com
+        notify:
+          success: true
+          failure: true
