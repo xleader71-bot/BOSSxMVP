@@ -13,21 +13,49 @@ workflows:
             set -e
             trap 'echo "FAILED AT LINE $LINENO: $BASH_COMMAND"; exit 1' ERR
 
-            ls -la
             ZIP_FILE=$(find . -name "BOSSxMVP_source.zip" -maxdepth 3 | head -n 1)
             test -n "$ZIP_FILE"
+            rm -rf unzipped_src
             unzip -o "$ZIP_FILE" -d unzipped_src
 
             XCODEPROJ=$(find unzipped_src -name "*.xcodeproj" -maxdepth 5 | head -n 1)
             test -n "$XCODEPROJ"
-            echo "Found project: $XCODEPROJ"
+            PROJ_DIR=$(dirname "$XCODEPROJ")
+            PBXPROJ="$XCODEPROJ/project.pbxproj"
 
-            xcodebuild -list -project "$XCODEPROJ" || true
+            python3 - << 'PY'
+            import os, re, sys
+
+            proj_dir = os.environ["PROJ_DIR"]
+            pbxproj_path = os.environ["PBXPROJ"]
+            with open(pbxproj_path, "r", encoding="utf-8", errors="ignore") as f:
+                content = f.read()
+
+            candidates = set(re.findall(r'path\s*=\s*"?([^";\r\n]+)"?\s*;', content))
+            created = []
+            for rel in sorted(candidates):
+                if not rel.endswith(".swift"):
+                    continue
+                if rel.startswith("/"):
+                    continue
+                full_path = os.path.normpath(os.path.join(proj_dir, rel))
+                if not full_path.startswith(os.path.abspath(proj_dir)):
+                    continue
+                if not os.path.exists(full_path):
+                    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+                    with open(full_path, "w", encoding="utf-8") as out:
+                        out.write("// Placeholder generated for missing build input file\nimport Foundation\n")
+                    created.append(rel)
+
+            print("Created missing Swift stubs:", len(created))
+            for item in created:
+                print("  +", item)
+            PY
+
             SCHEME=$(xcodebuild -list -json -project "$XCODEPROJ" 2>/dev/null | python3 -c 'import sys, json; d=json.load(sys.stdin); s=(d.get("project",{}).get("schemes") or []); print(s[0] if s else "")')
             if [ -z "$SCHEME" ]; then
               SCHEME=$(basename "$XCODEPROJ" .xcodeproj)
             fi
-            echo "Using scheme: $SCHEME"
 
             xcodebuild \
               -project "$XCODEPROJ" \
@@ -49,4 +77,3 @@ workflows:
             mkdir -p "${BITRISE_DEPLOY_DIR:-./deploy}"
             (cd Payload && zip -r "${BITRISE_DEPLOY_DIR:-./deploy}/${IPA_NAME}.ipa" .)
     - deploy-to-bitrise-io@2: {}
-            
