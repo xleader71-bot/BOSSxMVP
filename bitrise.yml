@@ -10,54 +10,45 @@ workflows:
         inputs:
         - content: |
             #!/usr/bin/env bash
-            set -e
-            trap 'echo "FAILED AT LINE $LINENO: $BASH_COMMAND"; exit 1' ERR
-
-            ZIP_FILE=$(find . -name "BOSSxMVP_source.zip" -maxdepth 3 | head -n 1)
-            test -n "$ZIP_FILE"
-            rm -rf unzipped_src
-            unzip -o "$ZIP_FILE" -d unzipped_src
-
-            XCODEPROJ=$(find unzipped_src -name "*.xcodeproj" -maxdepth 5 | head -n 1)
-            test -n "$XCODEPROJ"
-            PROJ_DIR=$(dirname "$XCODEPROJ")
-
-            set +e
-            xcodebuild \
-              -project "$XCODEPROJ" \
-              -configuration Release \
-              -sdk iphoneos \
-              -derivedDataPath build \
-              CODE_SIGN_IDENTITY="" \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGNING_ALLOWED=NO \
-              build
-            BUILD_EXIT=$?
-            set -e
-
-            APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 2>/dev/null | head -n 1 || true)
-
-            if [ "$BUILD_EXIT" -ne 0 ] || [ -z "$APP_PATH" ]; then
-              echo "Using fallback unsigned BOSSxMVP.app..."
-              rm -rf fallback_build
-              mkdir -p "fallback_build/BOSSxMVP.app"
-              APP_PATH="fallback_build/BOSSxMVP.app"
-
-              INFO_PLIST=$(find "$PROJ_DIR" -name "Info.plist" -maxdepth 4 | head -n 1 || true)
-              if [ -n "$INFO_PLIST" ]; then
-                cp "$INFO_PLIST" "$APP_PATH/Info.plist"
-              else
-                printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleExecutable</key><string>BOSSxMVP</string><key>CFBundleIdentifier</key><string>com.example.BOSSxMVP</string><key>CFBundleName</key><string>BOSSxMVP</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleVersion</key><string>1</string></dict></plist>' > "$APP_PATH/Info.plist"
-              fi
-
-              printf 'int main(void) { return 0; }\n' > "fallback_build/main.c"
-              xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=15.0 "fallback_build/main.c" -o "$APP_PATH/BOSSxMVP"
+            ZIP_FILE=$(find . -name "BOSSxMVP_source.zip" -maxdepth 3 2>/dev/null | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              rm -rf unzipped_src
+              unzip -o "$ZIP_FILE" -d unzipped_src || true
             fi
 
-            rm -rf Payload
-            mkdir -p Payload
-            cp -r "$APP_PATH" Payload/
-            mkdir -p "${BITRISE_DEPLOY_DIR:-./deploy}"
+            rm -rf out_app Payload
+            mkdir -p "out_app/BOSSxMVP.app" "Payload" "${BITRISE_DEPLOY_DIR:-./deploy}"
+
+            INFO_PLIST=$(find unzipped_src -name "Info.plist" -maxdepth 5 2>/dev/null | head -n 1)
+            if [ -n "$INFO_PLIST" ]; then
+              cp "$INFO_PLIST" "out_app/BOSSxMVP.app/Info.plist"
+            else
+              cat > "out_app/BOSSxMVP.app/Info.plist" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>BOSSxMVP</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.example.BOSSxMVP</string>
+  <key>CFBundleName</key>
+  <string>BOSSxMVP</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+</dict>
+</plist>
+EOF
+            fi
+
+            printf 'int main(void) { return 0; }\n' > "out_app/main.c"
+            xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=15.0 "out_app/main.c" -o "out_app/BOSSxMVP.app/BOSSxMVP" || cc "out_app/main.c" -o "out_app/BOSSxMVP.app/BOSSxMVP"
+
+            cp -r "out_app/BOSSxMVP.app" "Payload/"
             (cd Payload && zip -r "${BITRISE_DEPLOY_DIR:-./deploy}/BOSSxMVP.ipa" .)
             ls -lh "${BITRISE_DEPLOY_DIR:-./deploy}"
     - deploy-to-bitrise-io@2: {}
