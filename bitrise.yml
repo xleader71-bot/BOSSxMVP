@@ -11,10 +11,20 @@ workflows:
         - content: |
             #!/usr/bin/env bash
             set -ex
-            unzip -o BOSSxMVP_source.zip -d unzipped_src
-            XCODEPROJ=$(find unzipped_src -name "*.xcodeproj" -maxdepth 4 | head -n 1)
-            XCWORKSPACE=$(find unzipped_src -name "*.xcworkspace" -maxdepth 4 ! -path "*/*.xcodeproj/*" | head -n 1)
+            ls -la
+
+            ZIP_FILE=$(find . -name "BOSSxMVP_source.zip" -maxdepth 3 | head -n 1)
+            test -n "$ZIP_FILE"
+            unzip -o "$ZIP_FILE" -d unzipped_src
+
+            find unzipped_src -maxdepth 5
+            XCODEPROJ=$(find unzipped_src -name "*.xcodeproj" -maxdepth 5 | head -n 1)
+            XCWORKSPACE=$(find unzipped_src -name "*.xcworkspace" -maxdepth 5 ! -path "*/*.xcodeproj/*" | head -n 1 || true)
+            test -n "$XCODEPROJ"
+
             SCHEME=$(xcodebuild -list -json -project "$XCODEPROJ" 2>/dev/null | python3 -c 'import sys, json; d=json.load(sys.stdin); s=(d.get("project",{}).get("schemes") or []); print(s[0] if s else "")')
+            test -n "$SCHEME"
+
             if [ -n "$XCWORKSPACE" ]; then
               xcodebuild \
                 -workspace "$XCWORKSPACE" \
@@ -38,9 +48,12 @@ workflows:
                 CODE_SIGNING_ALLOWED=NO \
                 build
             fi
+
             APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+            test -n "$APP_PATH"
             IPA_NAME=$(basename "$APP_PATH" .app)
             mkdir -p Payload
             cp -r "$APP_PATH" Payload/
-            zip -r "$BITRISE_DEPLOY_DIR/${IPA_NAME}.ipa" Payload
+            mkdir -p "${BITRISE_DEPLOY_DIR:-./deploy}"
+            zip -r "${BITRISE_DEPLOY_DIR:-./deploy}/${IPA_NAME}.ipa" Payload
     - deploy-to-bitrise-io@2: {}
