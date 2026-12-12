@@ -18,14 +18,14 @@ cd work/src/WQFiles-0.9.61
 echo "=== Building WQ Files 0.9.61 redesigned (default App Group entitlements) ==="
 # Preflight skipped: WQScanInodeCheckpointTests hangs on GitHub macOS runners
 # and times out after 900s (build 20); the other test suites passed.
-WQ_SKIP_PREFLIGHT=1 ./build.sh
+WQ_SKIP_PREFLIGHT=1 bash ./build.sh
 cp WQFiles.ipa "$ROOT/dist/WQFiles-0.9.61-redesigned-unsigned.ipa"
 
 echo "=== Building WQ Files 0.9.61 redesigned (hotd0g: App Group + Siri entitlements) ==="
 WQ_SKIP_PREFLIGHT=1 \
 WQ_ENTITLEMENTS=entitlements-hotd0g.plist \
 WQFILES_FINAL_IPA="$ROOT/dist/WQFiles-0.9.61-redesigned-hotd0g-unsigned.ipa" \
-./build.sh
+bash ./build.sh
 
 cd "$ROOT"
 ls -lh dist/
