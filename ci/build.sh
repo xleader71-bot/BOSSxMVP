@@ -1,32 +1,33 @@
 #!/usr/bin/env bash
-# Generic IPA builder entry point, run by .github/workflows/build.yml.
-# This file is a normal repo file, so it can be updated per app without
-# editing the workflow itself.
+# BOSS Signer builder: clones Feather (GPL-3.0) at a pinned commit,
+# applies the BOSS Signer patch from sources/boss-signer/, builds unsigned IPA.
 set -euo pipefail
 ROOT="$PWD"
 mkdir -p dist work
 xcodebuild -version
+if [ -d /Applications/Xcode_26.3.0.app ]; then
+  sudo xcode-select -s /Applications/Xcode_26.3.0.app
+  xcodebuild -version
+fi
 
-python3 - << 'PY'
-import base64, pathlib
-data = pathlib.Path("sources/WQFiles-0.9.61-keys.zip.b64").read_bytes()
-pathlib.Path("work/source.zip").write_bytes(base64.b64decode(data))
-PY
-unzip -o -q work/source.zip -d work/src
-cd work/src/WQFiles-0.9.61
+FEATHER_COMMIT=dcd33d8
+rm -rf work/Feather
+mkdir -p work/Feather
+cd work/Feather
+git init -q
+git remote add origin https://github.com/claration/Feather.git
+git fetch -q --depth 1 origin "$FEATHER_COMMIT"
+git checkout -q FETCH_HEAD
+git submodule update --init --recursive --depth 1
+git log -1 --oneline
 
-echo "=== Building WQ Files 0.9.61 key system (default App Group entitlements) ==="
-# Preflight skipped: WQScanInodeCheckpointTests hangs on GitHub macOS runners
-# and times out after 900s (build 20); the other test suites passed.
-WQ_SKIP_PREFLIGHT=1 bash ./build.sh
-cp WQFiles.ipa "$ROOT/dist/BOSSxMVP-Keys-unsigned.ipa"
+python3 "$ROOT/sources/boss-signer/patch.py" "$ROOT/sources/boss-signer"
 
-echo "=== Building WQ Files 0.9.61 key system (hotd0g: App Group + Siri entitlements) ==="
-WQ_SKIP_PREFLIGHT=1 \
-WQ_ENTITLEMENTS=entitlements-hotd0g.plist \
-WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-Keys-hotd0g-unsigned.ipa" \
-bash ./build.sh
+echo "=== Building BOSS Signer (Feather fork, unsigned) ==="
+make iphoneos
 
+ls -lh packages/
+cp packages/Feather.ipa "$ROOT/dist/BOSS-Signer-unsigned.ipa"
 cd "$ROOT"
 ls -lh dist/
 shasum -a 256 dist/*
