@@ -55,19 +55,19 @@ struct BossKeyGate<Content: View>: View {
 				VStack(spacing: 16) {
 					Image(systemName: "crown.fill")
 						.font(.system(size: 40, weight: .bold))
-						.foregroundStyle(neon)
+						.foregroundColor(neon)
 						.shadow(color: neon.opacity(0.8), radius: 12)
 
 					(
-						Text("BOSS").foregroundStyle(.white)
-						+ Text("xMVP").foregroundStyle(neon)
+						Text("BOSS").foregroundColor(.white)
+						+ Text("xMVP").foregroundColor(neon)
 					)
 					.font(.system(size: 40, weight: .heavy).italic())
 
 					Text("BOSS SIGNER")
 						.font(.system(size: 13, weight: .semibold))
 						.kerning(3)
-						.foregroundStyle(pale)
+						.foregroundColor(pale)
 
 					if let banner = BossKeys.bannerImage {
 						Image(uiImage: banner)
@@ -87,7 +87,7 @@ struct BossKeyGate<Content: View>: View {
 						.autocorrectionDisabled()
 						.multilineTextAlignment(.center)
 						.font(.system(size: 16, weight: .semibold, design: .monospaced))
-						.foregroundStyle(.white)
+						.foregroundColor(.white)
 						.tint(neon)
 						.padding(.vertical, 16)
 						.background(Color(red: 0.02, green: 0.10, blue: 0.24).opacity(0.65))
@@ -120,12 +120,12 @@ struct BossKeyGate<Content: View>: View {
 
 					Text(status)
 						.font(.system(size: 13))
-						.foregroundStyle(statusIsError ? Color.red : pale)
+						.foregroundColor(statusIsError ? Color.red : pale)
 						.multilineTextAlignment(.center)
 
 					Link("Get a key — @hxdi_012 on TikTok", destination: URL(string: "https://www.tiktok.com/@hxdi_012")!)
 						.font(.system(size: 14, weight: .semibold))
-						.foregroundStyle(neon)
+						.foregroundColor(neon)
 				}
 				.padding(22)
 			}
