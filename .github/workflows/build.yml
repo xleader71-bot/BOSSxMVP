@@ -1,4 +1,4 @@
-name: Build BOSSxMVP IPA
+name: Build IPA
 
 on:
   push:
@@ -14,67 +14,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip source and fix bridging header name
-        run: |
-          rm -rf src
-          mkdir src
-          unzip -o BOSSxMVP_source.zip -d src
-          if [ ! -f src/BOSSxMVP/BOSSxMVP-Bridging-Header.h ] && [ -f src/BOSSxMVP/ThreeOneOSFive-Bridging-Header.h ]; then
-            cp src/BOSSxMVP/ThreeOneOSFive-Bridging-Header.h src/BOSSxMVP/BOSSxMVP-Bridging-Header.h
-          fi
-          ls -la src
-          xcodebuild -version
-          xcodebuild -list -project src/BOSSxMVP.xcodeproj || true
-
-      - name: Build unsigned app
+      - name: Build
+        id: build
         run: |
           set -o pipefail
-          xcodebuild \
-            -project src/BOSSxMVP.xcodeproj \
-            -target BOSSxMVP \
-            -configuration Release \
-            -sdk iphoneos \
-            SYMROOT="$PWD/build" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee build.log
+          bash ci/build.sh 2>&1 | tee build.log
 
-      - name: Package unsigned IPA
-        run: |
-          APP_PATH="build/Release-iphoneos/BOSSxMVP.app"
-          test -d "$APP_PATH"
-          rm -rf Payload BOSSxMVP-unsigned.ipa
-          mkdir Payload
-          cp -R "$APP_PATH" Payload/
-          zip -r BOSSxMVP-unsigned.ipa Payload
-          ls -lh BOSSxMVP-unsigned.ipa
-          unzip -l BOSSxMVP-unsigned.ipa | head -n 80
-
-      - name: Upload IPA artifact
+      - name: Upload artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BOSSxMVP-unsigned-ipa
-          path: BOSSxMVP-unsigned.ipa
+          name: ipa-build-${{ github.run_number }}
+          path: |
+            dist/
+            build.log
+          if-no-files-found: ignore
 
       - name: Publish IPA and log as prerelease
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="unsigned-ipa-${{ github.run_number }}-${{ github.run_attempt }}"
+          TAG="ipa-build-${{ github.run_number }}-${{ github.run_attempt }}"
           FILES="build.log"
-          if [ -f BOSSxMVP-unsigned.ipa ]; then FILES="$FILES BOSSxMVP-unsigned.ipa"; fi
+          if [ -d dist ]; then
+            for f in dist/*; do
+              [ -f "$f" ] && FILES="$FILES $f"
+            done
+          fi
           gh release create "$TAG" $FILES \
             --repo "${{ github.repository }}" \
-            --title "BOSSxMVP unsigned IPA (build ${{ github.run_number }})" \
-            --notes "Unsigned IPA built from BOSSxMVP_source.zip. Signing with an enterprise certificate is required for device functionality, per the project README." \
+            --title "IPA build ${{ github.run_number }}" \
+            --notes "Unsigned IPA build. See build.log for details." \
             --prerelease
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
