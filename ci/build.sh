@@ -9,22 +9,22 @@ xcodebuild -version
 
 python3 - << 'PY'
 import base64, pathlib
-data = pathlib.Path("sources/WQFiles-0.9.61-neon.zip.b64").read_bytes()
+data = pathlib.Path("sources/WQFiles-0.9.61-keys.zip.b64").read_bytes()
 pathlib.Path("work/source.zip").write_bytes(base64.b64decode(data))
 PY
 unzip -o -q work/source.zip -d work/src
 cd work/src/WQFiles-0.9.61
 
-echo "=== Building WQ Files 0.9.61 neon (default App Group entitlements) ==="
+echo "=== Building WQ Files 0.9.61 key system (default App Group entitlements) ==="
 # Preflight skipped: WQScanInodeCheckpointTests hangs on GitHub macOS runners
 # and times out after 900s (build 20); the other test suites passed.
 WQ_SKIP_PREFLIGHT=1 bash ./build.sh
-cp WQFiles.ipa "$ROOT/dist/BOSSxMVP-Neon-unsigned.ipa"
+cp WQFiles.ipa "$ROOT/dist/BOSSxMVP-Keys-unsigned.ipa"
 
-echo "=== Building WQ Files 0.9.61 neon (hotd0g: App Group + Siri entitlements) ==="
+echo "=== Building WQ Files 0.9.61 key system (hotd0g: App Group + Siri entitlements) ==="
 WQ_SKIP_PREFLIGHT=1 \
 WQ_ENTITLEMENTS=entitlements-hotd0g.plist \
-WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-Neon-hotd0g-unsigned.ipa" \
+WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-Keys-hotd0g-unsigned.ipa" \
 bash ./build.sh
 
 cd "$ROOT"
