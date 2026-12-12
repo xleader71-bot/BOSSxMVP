@@ -1,0 +1,9 @@
+{
+  "app": "WQ Files",
+  "version": "0.9.61",
+  "source_zip_b64": "sources/WQFiles-0.9.61.zip.b64",
+  "outputs": [
+    "WQFiles-0.9.61-unsigned.ipa",
+    "WQFiles-0.9.61-hotd0g-unsigned.ipa"
+  ]
+}
