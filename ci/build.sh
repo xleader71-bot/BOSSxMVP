@@ -10,7 +10,7 @@ if [ -d /Applications/Xcode_26.3.0.app ]; then
   xcodebuild -version
 fi
 
-FEATHER_COMMIT=dcd33d8
+FEATHER_COMMIT=dcd33d8483120d6c59cf20add4993e9920c39226
 rm -rf work/Feather
 mkdir -p work/Feather
 cd work/Feather
