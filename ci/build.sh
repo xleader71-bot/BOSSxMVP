@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# BOSS AI builder: decodes sources/boss-ai.zip.b64, compiles SwiftUI app
-# with swiftc (unsigned/ad-hoc), packages dist/BOSS-AI-unsigned.ipa.
+# BOSS AI Pro v2 builder: decodes sources/boss-ai.zip.b64, compiles SwiftUI app
+# with swiftc (unsigned/ad-hoc), packages dist/BOSS-AI-Pro-unsigned.ipa.
 # BOSS Signer sources remain in sources/boss-signer/ for restore.
 set -euo pipefail
 ROOT="$PWD"
