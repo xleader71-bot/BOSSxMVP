@@ -237,4 +237,27 @@ struct AboutView: View {
 ''')
 print("patched AboutView (BOSS Signer, BOSSxMVP credit only, licence line)")
 
+# 9) Settings: no upstream donation/GitHub links, About label branded
+edit("Feather/Views/Settings/SettingsView.swift", [
+    ('\tprivate let _donationsUrl = "https://github.com/sponsors/claration"\n\tprivate let _githubUrl = "https://github.com/claration/Feather"',
+     '\tprivate let _tiktokUrl = "https://www.tiktok.com/@hxdi_012"'),
+    ("""\t\t\t\t#if !NIGHTLY && !DEBUG
+\t\t\t\t\tSettingsDonationCellView(site: _donationsUrl)
+\t\t\t\t#endif
+""", ""),
+    ('Text(verbatim: .localized("About %@", arguments: Bundle.main.name))',
+     'Text(verbatim: "About BOSS Signer")'),
+    ("""\t\t\tButton(.localized("Submit Feedback"), systemImage: "safari") {
+\t\t\t\tUIApplication.open(URL(string: "\\(_githubUrl)/issues/new/choose")!)
+\t\t\t}
+\t\t\tButton(.localized("GitHub Repository"), systemImage: "safari") {
+\t\t\t\tUIApplication.open(_githubUrl)
+\t\t\t}""",
+     """\t\t\tButton("BOSSxMVP on TikTok", systemImage: "music.note") {
+\t\t\t\tUIApplication.open(_tiktokUrl)
+\t\t\t}"""),
+    ('Text(.localized("If any issues occur within the app please report it via the GitHub repository. When submitting an issue, make sure to submit detailed information."))',
+     'Text("Made by BOSSxMVP. Follow @hxdi_012 on TikTok for updates and keys.")'),
+])
+
 print("BOSS Signer patch applied OK")
