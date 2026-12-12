@@ -27,7 +27,7 @@ echo "=== Building BOSS Signer (Feather fork, unsigned) ==="
 make iphoneos
 
 ls -lh packages/
-cp packages/Feather.ipa "$ROOT/dist/BOSS-Signer-unsigned.ipa"
+cp packages/Feather.ipa "$ROOT/dist/BOSS-Signer-v2-unsigned.ipa"
 cd "$ROOT"
 ls -lh dist/
 shasum -a 256 dist/*
