@@ -343,7 +343,7 @@ struct FeedView: View {
     @EnvironmentObject var api: TubeAPI
     @State private var videos: [Video] = []
     @State private var loading = true
-    @State private var error = ""
+    @State private var errorText = ""
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -360,9 +360,9 @@ struct FeedView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(kAccent.opacity(0.7)))
                     Text("Trending now").font(.headline).foregroundColor(.white)
                     if loading { ProgressView().tint(kAccent).frame(maxWidth: .infinity).padding() }
-                    if !error.isEmpty {
+                    if !errorText.isEmpty {
                         VStack(spacing: 10) {
-                            Text(error).font(.footnote).foregroundColor(.orange)
+                            Text(errorText).font(.footnote).foregroundColor(.orange)
                             Button("Try again") { Task { await load() } }
                                 .font(.headline).foregroundColor(kAccent)
                         }.frame(maxWidth: .infinity).padding()
@@ -379,9 +379,9 @@ struct FeedView: View {
         }
     }
     func load() async {
-        loading = true; error = ""
+        loading = true; errorText = ""
         do { videos = try await api.trending() }
-        catch { error = "Could not load videos. Instance may be down — pull to retry or change instance in Settings." }
+        catch { errorText = "Could not load videos. Instance may be down — pull to retry or change instance in Settings." }
         loading = false
     }
 }
@@ -391,7 +391,7 @@ struct SearchView: View {
     @State private var query = ""
     @State private var results: [Video] = []
     @State private var loading = false
-    @State private var error = ""
+    @State private var errorText = ""
     let chips = ["phonk", "PUBG Mobile", "anime edit", "football highlights", "lofi", "gaming"]
     var body: some View {
         NavigationStack {
@@ -417,7 +417,7 @@ struct SearchView: View {
                     }.padding(.horizontal)
                 }
                 if loading { ProgressView().tint(kAccent) }
-                if !error.isEmpty { Text(error).font(.footnote).foregroundColor(.orange).padding(.horizontal) }
+                if !errorText.isEmpty { Text(errorText).font(.footnote).foregroundColor(.orange).padding(.horizontal) }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         ForEach(results) { v in
@@ -433,9 +433,9 @@ struct SearchView: View {
     func run() async {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q.isEmpty { return }
-        loading = true; error = ""
+        loading = true; errorText = ""
         do { results = try await api.search(q) }
-        catch { error = "Search failed. Try again or change instance in Settings." }
+        catch { errorText = "Search failed. Try again or change instance in Settings." }
         loading = false
     }
 }
