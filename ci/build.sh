@@ -1,17 +1,33 @@
 #!/usr/bin/env bash
-# BOSSxMVP build 137 builder: decode WQ source, build default + hotd0g variants.
+# BOSS Tube builder (from-scratch SwiftUI, swiftc). Restore WQ builder from git history / build 137 script if needed.
 set -euo pipefail
 ROOT="$PWD"
-mkdir -p dist
+SRC="$ROOT/sources/boss-tube"
+APP="$ROOT/dist-ipa/Payload/BossTube.app"
+rm -rf "$ROOT/dist-ipa" "$ROOT/dist"
+mkdir -p "$APP" "$ROOT/dist"
 xcodebuild -version || true
-rm -rf wq-src wq.zip
-base64 -D -i sources/WQFiles-0.9.61-keys.zip.b64 -o wq.zip 2>/dev/null || base64 --decode sources/WQFiles-0.9.61-keys.zip.b64 > wq.zip
-mkdir -p wq-src
-unzip -q wq.zip -d wq-src
-SRC=$(find wq-src -maxdepth 2 -name build.sh | head -1 | xargs dirname)
-echo "Source: $SRC"
-cd "$SRC"
-export WQ_SKIP_PREFLIGHT=1
-WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-137-unsigned.ipa" bash ./build.sh
-WQ_ENTITLEMENTS="$PWD/entitlements-hotd0g.plist" WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-137-hotd0g-unsigned.ipa" bash ./build.sh
-ls -lh "$ROOT/dist"
+base64 -D -i "$SRC/AppIcon1024.png.b64" -o "$SRC/AppIcon1024.png" 2>/dev/null || base64 --decode "$SRC/AppIcon1024.png.b64" > "$SRC/AppIcon1024.png"
+base64 -D -i "$SRC/BossBanner.jpg.b64" -o "$APP/BossBanner.jpg" 2>/dev/null || base64 --decode "$SRC/BossBanner.jpg.b64" > "$APP/BossBanner.jpg"
+SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+echo "SDK: $SDK"
+xcrun --sdk iphoneos swiftc \
+  -target arm64-apple-ios16.0 \
+  -sdk "$SDK" \
+  -parse-as-library -O \
+  -module-name BossTube \
+  "$SRC/BossTubeApp.swift" \
+  -o "$APP/BossTube"
+cp "$SRC/Info.plist" "$APP/Info.plist"
+sips -z 180 180 "$SRC/AppIcon1024.png" --out "$APP/AppIcon60x60@3x.png" >/dev/null
+sips -z 120 120 "$SRC/AppIcon1024.png" --out "$APP/AppIcon60x60@2x.png" >/dev/null
+sips -z 152 152 "$SRC/AppIcon1024.png" --out "$APP/AppIcon76x76@2x.png" >/dev/null
+sips -z 167 167 "$SRC/AppIcon1024.png" --out "$APP/AppIcon83.5x83.5@2x.png" >/dev/null
+cp "$SRC/AppIcon1024.png" "$APP/AppIcon1024.png"
+printf 'APPL????' > "$APP/PkgInfo"
+codesign --force --sign - "$APP" || true
+cd "$ROOT/dist-ipa"
+zip -qry "$ROOT/dist/BOSS-Tube-unsigned.ipa" Payload
+cd "$ROOT"
+ls -lh dist/
+shasum -a 256 dist/*
