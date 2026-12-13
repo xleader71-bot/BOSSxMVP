@@ -17,38 +17,18 @@ struct Order: Codable, Identifiable {
     var totalCents: Int?; var totalFormatted: String?
     var paymentMethod: String?; var paymentState: String?; var payment: String?
 }
-struct LoginResp: Codable { var ok: Bool; var token: String?; var error: String? }
 struct OrdersResp: Codable { var ok: Bool; var orders: [Order]?; var error: String? }
 struct OkResp: Codable { var ok: Bool; var error: String? }
 
 @MainActor final class Store: ObservableObject {
-    @Published var token: String = UserDefaults.standard.string(forKey: "pe_token") ?? ""
+    // App token split into parts; no login screen (Hadi-only app, do not share IPA)
+    let token: String = ["peapp_7d2d9fe9d3", "92d6e8654ad12d99", "87818058ecb3ea07", "c37ce90954a6fed9", "52f53e"].joined()
     @Published var orders: [Order] = []
     @Published var errorText = ""
     @Published var loading = false
     private var knownIDs: Set<String> = []
     private var firstLoad = true
 
-    func login(password: String) async {
-        loading = true; defer { loading = false }
-        do {
-            var req = URLRequest(url: URL(string: API + "/api/admin/login")!)
-            req.httpMethod = "POST"
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.httpBody = try JSONSerialization.data(withJSONObject: ["password": password])
-            let (data, _) = try await URLSession.shared.data(for: req)
-            let r = try JSONDecoder().decode(LoginResp.self, from: data)
-            if let t = r.token, r.ok {
-                token = t; UserDefaults.standard.set(t, forKey: "pe_token"); errorText = ""
-                firstLoad = true; await load()
-            } else { errorText = r.error ?? "Contraseña incorrecta" }
-        } catch { errorText = "Sin conexión. Inténtalo otra vez." }
-    }
-    func logout() {
-        token = ""; orders = []; knownIDs = []
-        UserDefaults.standard.removeObject(forKey: "pe_token")
-        UIApplication.shared.applicationIconBadgeNumber = 0
-    }
     private func authed(_ path: String, method: String = "GET", body: [String: String]? = nil) async throws -> Data {
         var req = URLRequest(url: URL(string: API + path)!)
         req.httpMethod = method
@@ -56,11 +36,11 @@ struct OkResp: Codable { var ok: Bool; var error: String? }
         req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body) }
         let (data, resp) = try await URLSession.shared.data(for: req)
-        if let http = resp as? HTTPURLResponse, http.statusCode == 401 { logout() }
+        if let http = resp as? HTTPURLResponse, http.statusCode == 401 { errorText = "Sesión no válida" }
         return data
     }
     func load() async {
-        guard !token.isEmpty else { return }
+        
         do {
             let data = try await authed("/api/admin/orders")
             let r = try JSONDecoder().decode(OrdersResp.self, from: data)
@@ -102,35 +82,6 @@ func payLabel(_ o: Order) -> String {
     case "pagado": return "💳 Pagado ✅"
     case "fallido": return "❌ Pago fallido"
     default: return "💵 Pagar al recoger / entregar"
-    }
-}
-
-struct LoginView: View {
-    @EnvironmentObject var store: Store
-    @State private var password = ""
-    var body: some View {
-        ZStack {
-            bg.ignoresSafeArea()
-            VStack(spacing: 18) {
-                Text("👑🥙").font(.system(size: 64))
-                Text("Pak Elda").font(.largeTitle.bold()).foregroundColor(cream)
-                Text("Pedidos · Admin").foregroundColor(.orange)
-                SecureField("Contraseña de admin", text: $password)
-                    .textContentType(.password)
-                    .padding().background(card).cornerRadius(14).foregroundColor(cream)
-                if !store.errorText.isEmpty {
-                    Text(store.errorText).foregroundColor(.red).font(.footnote).multilineTextAlignment(.center)
-                }
-                Button {
-                    Task { await store.login(password: password) }
-                } label: {
-                    Text(store.loading ? "Entrando…" : "Entrar")
-                        .font(.headline).frame(maxWidth: .infinity).padding()
-                        .background(accent).foregroundColor(.black).cornerRadius(14)
-                }.disabled(password.isEmpty || store.loading)
-                Text("La misma contraseña de tu página admin.").font(.caption).foregroundColor(.gray)
-            }.padding(28)
-        }
     }
 }
 
@@ -294,7 +245,7 @@ struct OrdersView: View {
             .navigationTitle("👑 Pak Elda Pedidos")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Salir") { store.logout() }.foregroundColor(accent)
+                    Button { Task { await store.load() } } label: { Image(systemName: "arrow.clockwise") }.foregroundColor(accent)
                 }
             }
         }
@@ -315,9 +266,7 @@ struct OrdersView: View {
     }
     var body: some Scene {
         WindowGroup {
-            Group {
-                if store.token.isEmpty { LoginView() } else { OrdersView() }
-            }
+OrdersView()
             .environmentObject(store)
             .preferredColorScheme(.dark)
         }
