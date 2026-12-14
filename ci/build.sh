@@ -9,3 +9,4 @@ WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-JARVIS137-unsigned.ipa" bash ./build.sh
 WQ_ENTITLEMENTS="$PWD/entitlements-hotd0g.plist" WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-JARVIS137-hotd0g-unsigned.ipa" bash ./build.sh
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
 # race B
+# race C
