@@ -11,3 +11,4 @@ ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
 
 # race hamza B
 # race hamza C
+# race hamza D
