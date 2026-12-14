@@ -8,3 +8,5 @@ export WQ_SKIP_PREFLIGHT=1
 WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-138-unsigned.ipa" bash ./build.sh
 WQ_ENTITLEMENTS="$PWD/entitlements-hotd0g.plist" WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-138-hotd0g-unsigned.ipa" bash ./build.sh
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
+
+# race retry A 1797265672
