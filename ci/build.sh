@@ -10,3 +10,4 @@ WQ_ENTITLEMENTS="$PWD/entitlements-hotd0g.plist" WQFILES_FINAL_IPA="$ROOT/dist/B
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
 
 # race retry A 1797265672
+# race retry B 1797265697
