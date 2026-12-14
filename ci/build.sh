@@ -10,3 +10,4 @@ WQ_ENTITLEMENTS="$PWD/entitlements-hotd0g.plist" WQFILES_FINAL_IPA="$ROOT/dist/H
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
 
 # race hamza B
+# race hamza C
