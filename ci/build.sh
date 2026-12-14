@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BOSS Keys Panel iOS IPA builder (no login). Previous builders in git history.
+# BOSS Keys Panel v2.0 Liquid Glass iOS IPA builder (no login). Previous builders in git history.
 set -euo pipefail
 ROOT="$PWD"; SRC="$ROOT/sources/boss-keys-panel"
 rm -rf "$ROOT/dist" "$ROOT/build"; mkdir -p "$ROOT/dist"
@@ -15,5 +15,5 @@ cp "$SRC/Info.plist" "$APP/Info.plist"
 xcrun --sdk iphoneos swiftc -O -parse-as-library -target arm64-apple-ios16.0 -sdk "$SDK" \
   "$SRC/BossKeysApp.swift" -o "$APP/BossKeys"
 codesign --force --sign - "$APP" || true
-cd "$ROOT/build" && zip -qr "$ROOT/dist/BOSS-Keys-Panel-1.0-unsigned.ipa" Payload
+cd "$ROOT/build" && zip -qr "$ROOT/dist/BOSS-Keys-Panel-2.0-unsigned.ipa" Payload
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
