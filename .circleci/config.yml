@@ -1,0 +1,21 @@
+version: 2.1
+jobs:
+  build-ipa:
+    macos:
+      xcode: 16.4.0
+    resource_class: macos.m1.medium.gen1
+    steps:
+      - checkout
+      - run:
+          name: Build unsigned IPA
+          command: |
+            set -o pipefail
+            bash ci/build.sh 2>&1 | tee build.log
+      - store_artifacts:
+          path: dist
+      - store_artifacts:
+          path: build.log
+workflows:
+  build:
+    jobs:
+      - build-ipa

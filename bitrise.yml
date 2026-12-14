@@ -1,54 +1,25 @@
-format_version: "26"
+format_version: '13'
 default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
 project_type: ios
-
 workflows:
-  unsigend.ipa:
+  boss-keys-panel:
+    summary: BOSS Keys Panel v2.0 unsigned IPA
     steps:
     - git-clone@8: {}
     - script@1:
+        title: Build unsigned IPA
         inputs:
-        - content: |
+        - content: |-
             #!/usr/bin/env bash
-            ZIP_FILE=$(find . -name "BOSSxMVP_source.zip" -maxdepth 3 2>/dev/null | head -n 1)
-            if [ -n "$ZIP_FILE" ]; then
-              rm -rf unzipped_src
-              unzip -o "$ZIP_FILE" -d unzipped_src || true
-            fi
-
-            rm -rf out_app Payload
-            mkdir -p "out_app/BOSSxMVP.app" "Payload" "${BITRISE_DEPLOY_DIR:-./deploy}"
-
-            INFO_PLIST=$(find unzipped_src -name "Info.plist" -maxdepth 5 2>/dev/null | head -n 1)
-            if [ -n "$INFO_PLIST" ]; then
-              cp "$INFO_PLIST" "out_app/BOSSxMVP.app/Info.plist"
-            else
-              cat > "out_app/BOSSxMVP.app/Info.plist" << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleExecutable</key>
-  <string>BOSSxMVP</string>
-  <key>CFBundleIdentifier</key>
-  <string>com.example.BOSSxMVP</string>
-  <key>CFBundleName</key>
-  <string>BOSSxMVP</string>
-  <key>CFBundlePackageType</key>
-  <string>APPL</string>
-  <key>CFBundleShortVersionString</key>
-  <string>1.0</string>
-  <key>CFBundleVersion</key>
-  <string>1</string>
-</dict>
-</plist>
-EOF
-            fi
-
-            printf 'int main(void) { return 0; }\n' > "out_app/main.c"
-            xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=15.0 "out_app/main.c" -o "out_app/BOSSxMVP.app/BOSSxMVP" || cc "out_app/main.c" -o "out_app/BOSSxMVP.app/BOSSxMVP"
-
-            cp -r "out_app/BOSSxMVP.app" "Payload/"
-            (cd Payload && zip -r "${BITRISE_DEPLOY_DIR:-./deploy}/BOSSxMVP.ipa" .)
-            ls -lh "${BITRISE_DEPLOY_DIR:-./deploy}"
-    - deploy-to-bitrise-io@2: {}
+            set -o pipefail
+            bash ci/build.sh 2>&1 | tee build.log
+    - deploy-to-bitrise-io@2:
+        inputs:
+        - deploy_path: dist
+    - deploy-to-bitrise-io@2:
+        inputs:
+        - deploy_path: build.log
+meta:
+  bitrise.io:
+    stack: osx-xcode-latest-stable
+    machine_type_id: g2-m1.4core
