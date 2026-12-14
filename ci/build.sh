@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BOSS Keys Panel v2.0 Liquid Glass iOS IPA builder (no login). Retry after queue stall. Previous builders in git history.
+# BOSS Keys Panel v2.0 Liquid Glass iOS IPA builder (no login). Parallel retry 2. Previous builders in git history.
 set -euo pipefail
 ROOT="$PWD"; SRC="$ROOT/sources/boss-keys-panel"
 rm -rf "$ROOT/dist" "$ROOT/build"; mkdir -p "$ROOT/dist"
