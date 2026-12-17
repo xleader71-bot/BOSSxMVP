@@ -5,3 +5,4 @@ base64 -D -i "$ROOT/sources/boss-girlfriend.zip.b64" -o /tmp/gf.zip || base64 -d
 unzip -q /tmp/gf.zip -d "$ROOT/sources-boss-girlfriend"
 bash "$ROOT/sources-boss-girlfriend/build-gf.sh"
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
+# race avatar
