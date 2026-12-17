@@ -9,3 +9,4 @@ unzip -q b.zip; cd WQFiles-0.9.61
 WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-142-LiquidGlass-unsigned.ipa" bash build.sh
 WQ_SKIP_PREFLIGHT=1 WQ_ENTITLEMENTS="$PWD/entitlements-hotd0g.plist" WQFILES_FINAL_IPA="$ROOT/dist/BOSSxMVP-142-LiquidGlass-hotd0g-unsigned.ipa" bash build.sh
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
+# race 1797512685
