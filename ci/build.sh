@@ -10,3 +10,5 @@ ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
 # race2
 
 # 1.0.2 model fix
+
+# race 102
