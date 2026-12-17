@@ -44,3 +44,4 @@ ls -lh "$ROOT/dist/" || true
 shasum -a 256 "$ROOT/dist/"* || true
 exit $FAIL
 # race 1797511321
+# race2 1797511673
