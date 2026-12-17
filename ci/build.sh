@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# BOSS Keys 2.2.0 Liquid Glass + BOSSxMVP 141 Liquid Glass (137 functionality)
+# BOSS Keys 2.1.0 Liquid Glass + BOSSxMVP 141 Liquid Glass (137 functionality)
 set -uo pipefail
 ROOT="$PWD"; rm -rf "$ROOT/dist" "$ROOT/build-both"; mkdir -p "$ROOT/dist" "$ROOT/build-both"
 FAIL=0
 xcodebuild -version || true
 
-echo "=== TRACK1 BOSS Keys 2.2.0 ==="
+echo "=== TRACK1 BOSS Keys 2.1.0 ==="
 (
   set -e
   cd "$ROOT/build-both"
-  base64 -D -i "$ROOT/sources/BOSSKeys-LiquidGlass-2.2.0.zip.b64" -o keys.zip || base64 -d "$ROOT/sources/BOSSKeys-LiquidGlass-2.2.0.zip.b64" > keys.zip
+  base64 -D -i "$ROOT/sources/BOSSKeys-LiquidGlass-2.1.0.zip.b64" -o keys.zip || base64 -d "$ROOT/sources/BOSSKeys-LiquidGlass-2.1.0.zip.b64" > keys.zip
   unzip -q keys.zip
   # Generate Secrets.swift in CI from existing split token in repo (no new secret committed)
   python3 - <<'PY'
@@ -20,13 +20,13 @@ old = pathlib.Path("../sources/boss-keys-panel/BossKeysApp.swift").read_text()
 parts = re.findall(r'"([^"]+)"', re.search(r'let token: String = \[(.*?)\]\.joined', old, re.S).group(1))
 tok = "".join(parts)
 assert len(tok) > 20
-p = pathlib.Path("keys22/BOSSKeys/Secrets.swift")
+p = pathlib.Path("keys21/BOSSKeys/Secrets.swift")
 p.write_text('import Foundation\n\nenum AppSecrets {\n    static let adminToken = "' + tok + '"\n}\n')
 print("Secrets.swift generated in CI (value not printed)")
 PY
-  cd keys22
+  cd keys21
   bash scripts/build-ipa.sh
-  cp build/BOSSKeys-LiquidGlass-unsigned.ipa "$ROOT/dist/BOSS-Keys-2.2.0-LiquidGlass-unsigned.ipa"
+  cp build/BOSSKeys-LiquidGlass-unsigned.ipa "$ROOT/dist/BOSS-Keys-2.1.0-LiquidGlass-unsigned.ipa"
 ) || FAIL=1
 
 echo "=== TRACK2 BOSSxMVP 141 ==="
