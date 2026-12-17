@@ -7,3 +7,4 @@ bash "$ROOT/sources-boss-girlfriend/build-gf.sh"
 ls -lh "$ROOT/dist/"; shasum -a 256 "$ROOT/dist/"*
 # race avatar
 # fix
+# race2
