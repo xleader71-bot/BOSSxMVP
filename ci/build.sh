@@ -41,3 +41,4 @@ ls -lh "$ROOT/dist/"
 shasum -a 256 "$ROOT/dist/"*
 
 # race lg
+# race lg2
