@@ -39,3 +39,5 @@ codesign --force --sign - "$APP" || true
 cd /tmp && zip -qr "$ROOT/dist/BOSSxMVP-LiquidGlass-3.0.1-unsigned.ipa" Payload
 ls -lh "$ROOT/dist/"
 shasum -a 256 "$ROOT/dist/"*
+
+# race lg
